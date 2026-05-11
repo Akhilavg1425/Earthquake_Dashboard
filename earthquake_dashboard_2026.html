@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Global Seismic Activity Dashboard 2026</title>
+
+<!-- Leaflet CSS and JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Leaflet MarkerCluster -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<!-- Leaflet Heat -->
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #0a0a0a;
+  color: #e0e0e0;
+  overflow: hidden;
+}
+
+/* Header */
+header {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+  padding: 15px 30px;
+  box-shadow: 0 4px 20px rgba(0, 229, 255, 0.3);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #00e5ff;
+}
+
+h1 {
+  font-size: 28px;
+  color: #00e5ff;
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+  letter-spacing: 1px;
+}
+
+.live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #4ade80;
+}
+
+.live-dot {
+  width: 10px;
+  height: 10px;
+  background: #4ade80;
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.2); }
+}
+
+/* Main Container */
+#main-container {
+  display: flex;
+  height: calc(100vh - 72px);
+}
+
+/* Map */
+#map {
+  flex: 1;
+  position: relative;
+}
+
+/* Control Panel */
+#control-panel {
+  width: 380px;
+  background: #1a1a1a;
+  border-left: 2px solid #00e5ff;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+/* Scrollbar Styling */
+#control-panel::-webkit-scrollbar {
+  width: 8px;
+}
+
+#control-panel::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+
+#control-panel::-webkit-scrollbar-thumb {
+  background: #00e5ff;
+  border-radius: 4px;
+}
+
+/* Stats Cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.stat-label {
+  font-size: 11px;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+
+.stat-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #00e5ff;
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
+}
+
+.stat-value.danger {
+  color: #ff4757;
+}
+
+.stat-value.warning {
+  color: #ffa502;
+}
+
+.stat-value.safe {
+  color: #4ade80;
+}
+
+/* Section Headers */
+.section-header {
+  font-size: 16px;
+  color: #00e5ff;
+  margin: 25px 0 15px 0;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #334155;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-header::before {
+  content: '';
+  width: 4px;
+  height: 20px;
+  background: #00e5ff;
+  border-radius: 2px;
+}
+
+/* Controls */
+.control-group {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  border: 1px solid #334155;
+}
+
+.control-label {
+  display: block;
+  font-size: 13px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+input[type="range"] {
+  width: 100%;
+  height: 6px;
+  background: #334155;
+  border-radius: 3px;
+  outline: none;
+  -webkit-appearance: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  background: #00e5ff;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  background: #00e5ff;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+  border: none;
+}
+
+.range-values {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Buttons */
+.btn-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+button {
+  flex: 1;
+  padding: 12px;
+  background: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+  color: #e0e0e0;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+button:hover {
+  background: linear-gradient(135deg, #475569 0%, #334155 100%);
+  border-color: #00e5ff;
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.3);
+}
+
+button.active {
+  background: linear-gradient(135deg, #00e5ff 0%, #0099cc 100%);
+  color: #000;
+  border-color: #00e5ff;
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+}
+
+/* Layer Toggle */
+.layer-toggles {
+  display: grid;
+  gap: 8px;
+}
+
+.layer-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  background: #0f172a;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.layer-toggle:hover {
+  background: #1e293b;
+  border-left: 3px solid #00e5ff;
+}
+
+.layer-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+/* Charts */
+.chart-container {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 15px;
+  border: 1px solid #334155;
+}
+
+canvas {
+  max-height: 200px;
+}
+
+/* Legend */
+.depth-legend {
+  background: #1e293b;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  margin-bottom: 15px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+  font-size: 12px;
+}
+
+.legend-color {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: 1px solid #475569;
+}
+
+/* Recent Events */
+.recent-events {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.event-item {
+  background: #0f172a;
+  padding: 12px;
+  border-radius: 6px;
+  margin-bottom: 10px;
+  border-left: 3px solid transparent;
+  transition: all 0.3s ease;
+}
+
+.event-item:hover {
+  background: #1e293b;
+  transform: translateX(5px);
+}
+
+.event-item.major {
+  border-left-color: #ff4757;
+}
+
+.event-item.moderate {
+  border-left-color: #ffa502;
+}
+
+.event-item.minor {
+  border-left-color: #4ade80;
+}
+
+.event-mag {
+  font-size: 18px;
+  font-weight: bold;
+  color: #00e5ff;
+}
+
+.event-location {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin: 5px 0;
+}
+
+.event-time {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* Loading Overlay */
+#loading {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 10, 10, 0.95);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+}
+
+.spinner {
+  width: 60px;
+  height: 60px;
+  border: 4px solid #334155;
+  border-top: 4px solid #00e5ff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+#loading-text {
+  margin-top: 20px;
+  font-size: 16px;
+  color: #00e5ff;
+}
+
+/* Leaflet Popup Styling */
+.leaflet-popup-content-wrapper {
+  background: #1a1a1a;
+  color: #e0e0e0;
+  border: 1px solid #00e5ff;
+  border-radius: 8px;
+}
+
+.leaflet-popup-content {
+  margin: 15px;
+  font-size: 13px;
+}
+
+.popup-mag {
+  font-size: 24px;
+  font-weight: bold;
+  color: #00e5ff;
+  margin-bottom: 10px;
+}
+
+.popup-detail {
+  margin: 5px 0;
+  padding: 5px 0;
+  border-bottom: 1px solid #334155;
+}
+
+.popup-detail:last-child {
+  border-bottom: none;
+}
+
+/* Time Slider */
+.time-slider-container {
+  background: rgba(26, 26, 26, 0.95);
+  padding: 15px;
+  border-radius: 8px;
+  border: 1px solid #00e5ff;
+}
+
+.slider-controls {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.slider-controls button {
+  width: 40px;
+  padding: 8px;
+}
+
+#time-range {
+  flex: 1;
+}
+
+#time-display {
+  text-align: center;
+  color: #00e5ff;
+  font-weight: bold;
+  margin-bottom: 10px;
+  font-size: 16px;
+  padding: 8px;
+  background: rgba(0, 229, 255, 0.1);
+  border-radius: 6px;
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  transition: all 0.3s ease;
+}
+
+#time-display.playing {
+  background: rgba(0, 229, 255, 0.2);
+  border-color: #00e5ff;
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+  transform: scale(1.02);
+}
+
+/* Marker cluster styling */
+.marker-cluster-small {
+  background-color: rgba(0, 229, 255, 0.6);
+}
+
+.marker-cluster-small div {
+  background-color: rgba(0, 229, 255, 0.8);
+  color: #000;
+  font-weight: bold;
+}
+
+.marker-cluster-medium {
+  background-color: rgba(255, 165, 0, 0.6);
+}
+
+.marker-cluster-medium div {
+  background-color: rgba(255, 165, 0, 0.8);
+  color: #000;
+  font-weight: bold;
+}
+
+.marker-cluster-large {
+  background-color: rgba(255, 71, 87, 0.6);
+}
+
+.marker-cluster-large div {
+  background-color: rgba(255, 71, 87, 0.8);
+  color: #fff;
+  font-weight: bold;
+}
+
+.marker-cluster div {
+  width: 30px;
+  height: 30px;
+  margin-left: 5px;
+  margin-top: 5px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 30px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🌍 Global Earthquake Monitor 2026</h1>
+  <div class="live-indicator">
+    <div class="live-dot"></div>
+    <span>LIVE DATA</span>
+  </div>
+</header>
+
+<div id="main-container">
+  
+  <div id="map"></div>
+  
+  <div id="control-panel">
+    
+    <!-- Stats Overview -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Events</div>
+        <div class="stat-value" id="total-events">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Last 24h</div>
+        <div class="stat-value safe" id="recent-events">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Max Magnitude</div>
+        <div class="stat-value danger" id="max-magnitude">0.0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Depth</div>
+        <div class="stat-value" id="avg-depth">0 km</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="section-header">Filters & Controls</div>
+    
+    <div class="control-group">
+      <label class="control-label">Magnitude Range</label>
+      <input type="range" id="mag-filter" min="0" max="9" step="0.1" value="0">
+      <div class="range-values">
+        <span>Min: <span id="mag-value">0.0</span></span>
+        <span>Max: 9.0</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <label class="control-label">Depth Range (km)</label>
+      <input type="range" id="depth-filter" min="0" max="700" step="10" value="0">
+      <div class="range-values">
+        <span>Min: <span id="depth-value">0</span> km</span>
+        <span>Max: 700 km</span>
+      </div>
+    </div>
+
+    <!-- Visualization Modes -->
+    <div class="section-header">Visualization Modes</div>
+    
+    <div class="btn-group">
+      <button id="markers-btn" class="active">Markers</button>
+      <button id="heatmap-btn">Heatmap</button>
+      <button id="clusters-btn">Clusters</button>
+    </div>
+
+    <!-- Layer Toggles -->
+    <div class="control-group">
+      <div class="layer-toggles">
+        <div class="layer-toggle">
+          <span>Show Major Quakes (5.0+)</span>
+          <input type="checkbox" id="major-toggle" checked>
+        </div>
+        <div class="layer-toggle">
+          <span>Show Plate Boundaries</span>
+          <input type="checkbox" id="plates-toggle" checked>
+        </div>
+        <div class="layer-toggle">
+          <span>Show Risk Zones</span>
+          <input type="checkbox" id="risk-toggle">
+        </div>
+      </div>
+    </div>
+
+    <!-- Animation Controls -->
+    <div class="section-header">Time Animation</div>
+    
+    <div class="btn-group">
+      <button id="play-btn">▶ Play</button>
+      <button id="reset-btn">⟲ Reset</button>
+    </div>
+
+    <!-- Depth Legend -->
+    <div class="section-header">Depth Classification</div>
+    
+    <div class="depth-legend">
+      <div class="legend-item">
+        <div class="legend-color" style="background: #fdcc8a;"></div>
+        <span>0-50 km (Shallow)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #fc8d59;"></div>
+        <span>50-100 km (Upper Crust)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #d7301f;"></div>
+        <span>100-200 km (Intermediate)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #b30000;"></div>
+        <span>200-300 km (Deep)</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-color" style="background: #7f0000;"></div>
+        <span>300+ km (Very Deep)</span>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="section-header">Statistical Analysis</div>
+    
+    <div class="chart-container">
+      <canvas id="timeline-chart"></canvas>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="magnitude-distribution"></canvas>
+    </div>
+
+    <!-- Recent Significant Events -->
+    <div class="section-header">Recent Significant Events</div>
+    
+    <div class="recent-events" id="recent-events-list">
+      <!-- Populated dynamically -->
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Loading Overlay -->
+<div id="loading">
+  <div class="spinner"></div>
+  <div id="loading-text">Loading earthquake data...</div>
+</div>
+
+<script>
+// Global variables
+let map, earthquakeData = [];
+let currentVisualization = 'markers';
+let markersLayer, heatmapLayer, clustersLayer, platesLayer;
+let minMag = 0, minDepth = 0;
+let timelineChart, magChart;
+let animationInterval;
+let currentDayIndex = -1; // -1 means show all data
+let dailyData = [];
+let showMajorOnly = false;
+let isPlaying = false;
+
+// Initialize map
+function initMap() {
+  map = L.map('map', {
+    center: [20, 0],
+    zoom: 2,
+    minZoom: 2,
+    maxZoom: 18
+  });
+
+  // Dark basemap
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19
+  }).addTo(map);
+
+  // Add basemap options
+  const basemaps = {
+    'Dark': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'),
+    'Satellite': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+    'Terrain': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'),
+    'Light': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png')
+  };
+
+  L.control.layers(basemaps).addTo(map);
+
+  // Initialize layers
+  markersLayer = L.layerGroup().addTo(map);
+  heatmapLayer = L.layerGroup();
+  clustersLayer = L.markerClusterGroup({
+    iconCreateFunction: function(cluster) {
+      const count = cluster.getChildCount();
+      let size = 'small';
+      if (count > 100) size = 'large';
+      else if (count > 50) size = 'medium';
+      
+      return L.divIcon({
+        html: `<div><span>${count}</span></div>`,
+        className: 'marker-cluster marker-cluster-' + size,
+        iconSize: L.point(40, 40)
+      });
+    }
+  });
+
+  // Add time slider control
+  addTimeSlider();
+}
+
+// Depth color function
+function getDepthColor(depth) {
+  if (depth > 300) return '#7f0000';
+  if (depth > 200) return '#b30000';
+  if (depth > 100) return '#d7301f';
+  if (depth > 50) return '#fc8d59';
+  return '#fdcc8a';
+}
+
+// Load earthquake data from USGS
+async function loadEarthquakeData() {
+  try {
+    document.getElementById('loading-text').textContent = 'Fetching latest earthquake data from USGS...';
+    
+    // Use USGS API for past 30 days, all magnitudes
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+    
+    const startTime = startDate.toISOString().split('T')[0];
+    const endTime = endDate.toISOString().split('T')[0];
+    
+    const url = `https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=${startTime}&endtime=${endTime}&minmagnitude=2.5`;
+    
+    const response = await fetch(url);
+    const data = await response.json();
+    
+    earthquakeData = data.features;
+    
+    // Process data
+    processData();
+    
+    // Initialize time slider with correct range
+    const slider = document.getElementById('time-range');
+    if (slider && dailyData.length > 0) {
+      slider.max = dailyData.length - 1;
+      slider.value = -1;
+    }
+    
+    // Update visualizations
+    updateVisualization();
+    updateStatistics();
+    createCharts();
+    displayRecentEvents();
+    
+    // Hide loading
+    document.getElementById('loading').style.display = 'none';
+    
+  } catch (error) {
+    console.error('Error loading earthquake data:', error);
+    document.getElementById('loading-text').textContent = 'Error loading data. Using sample data...';
+    
+    // Fallback to sample data
+    setTimeout(() => {
+      generateSampleData();
+      processData();
+      
+      // Initialize slider
+      const slider = document.getElementById('time-range');
+      if (slider && dailyData.length > 0) {
+        slider.max = dailyData.length - 1;
+        slider.value = -1;
+      }
+      
+      updateVisualization();
+      updateStatistics();
+      createCharts();
+      displayRecentEvents();
+      document.getElementById('loading').style.display = 'none';
+    }, 1000);
+  }
+}
+
+// Generate sample data as fallback
+function generateSampleData() {
+  earthquakeData = [];
+  const now = Date.now();
+  
+  // Ring of Fire coordinates
+  const hotspots = [
+    { lat: 35.6762, lng: 139.6503, name: 'Japan' },
+    { lat: -6.2088, lng: 106.8456, name: 'Indonesia' },
+    { lat: 37.7749, lng: -122.4194, name: 'California' },
+    { lat: -33.4489, lng: -70.6693, name: 'Chile' },
+    { lat: 36.7783, lng: -119.4179, name: 'California' },
+    { lat: 61.2181, lng: -149.9003, name: 'Alaska' }
+  ];
+  
+  for (let i = 0; i < 500; i++) {
+    const hotspot = hotspots[Math.floor(Math.random() * hotspots.length)];
+    const lat = hotspot.lat + (Math.random() - 0.5) * 20;
+    const lng = hotspot.lng + (Math.random() - 0.5) * 20;
+    const mag = 2.5 + Math.random() * 6;
+    const depth = Math.random() * 400;
+    const time = now - Math.random() * 30 * 24 * 60 * 60 * 1000;
+    
+    earthquakeData.push({
+      type: 'Feature',
+      properties: {
+        mag: parseFloat(mag.toFixed(1)),
+        place: `${Math.floor(Math.random() * 100)}km from ${hotspot.name}`,
+        time: time,
+        updated: time,
+        tsunami: mag > 6 ? (Math.random() > 0.7 ? 1 : 0) : 0,
+        alert: mag > 6 ? 'orange' : mag > 5 ? 'yellow' : null,
+        status: 'reviewed'
+      },
+      geometry: {
+        type: 'Point',
+        coordinates: [lng, lat, depth]
+      }
+    });
+  }
+}
+
+// Process data for timeline
+function processData() {
+  // Group by day
+  const dataByDay = {};
+  
+  earthquakeData.forEach(quake => {
+    const date = new Date(quake.properties.time);
+    const dayKey = date.toISOString().split('T')[0];
+    
+    if (!dataByDay[dayKey]) {
+      dataByDay[dayKey] = [];
+    }
+    dataByDay[dayKey].push(quake);
+  });
+  
+  // Sort days
+  dailyData = Object.keys(dataByDay).sort().map(day => ({
+    date: day,
+    quakes: dataByDay[day]
+  }));
+}
+
+// Update visualization
+function updateVisualization() {
+  // Clear all layers
+  markersLayer.clearLayers();
+  heatmapLayer.clearLayers();
+  clustersLayer.clearLayers();
+  
+  // Get data to display (either all or filtered by day)
+  let dataToShow = earthquakeData;
+  
+  if (currentDayIndex >= 0 && currentDayIndex < dailyData.length) {
+    // Show only data for the selected day
+    dataToShow = dailyData[currentDayIndex].quakes;
+  }
+  
+  // Filter data by magnitude and depth
+  const filteredData = dataToShow.filter(quake => {
+    const mag = quake.properties.mag;
+    const depth = quake.geometry.coordinates[2];
+    
+    if (showMajorOnly && mag < 5) return false;
+    if (mag < minMag) return false;
+    if (depth < minDepth) return false;
+    
+    return true;
+  });
+  
+  if (currentVisualization === 'markers') {
+    showMarkers(filteredData);
+  } else if (currentVisualization === 'heatmap') {
+    showHeatmap(filteredData);
+  } else if (currentVisualization === 'clusters') {
+    showClusters(filteredData);
+  }
+  
+  // Update the time display and statistics
+  updateTimeDisplay();
+  updateStatistics();
+}
+
+// Show markers
+function showMarkers(data) {
+  map.removeLayer(heatmapLayer);
+  map.removeLayer(clustersLayer);
+  map.addLayer(markersLayer);
+  
+  data.forEach((quake, index) => {
+    const coords = quake.geometry.coordinates;
+    const props = quake.properties;
+    const depth = coords[2];
+    const mag = props.mag;
+    
+    const marker = L.circleMarker([coords[1], coords[0]], {
+      radius: Math.min(20, Math.max(3, mag * 2.5)),
+      fillColor: getDepthColor(depth),
+      color: mag >= 5 ? '#00ffff' : '#ffffff',
+      weight: mag >= 5 ? 2 : 1,
+      fillOpacity: 0.7,
+      opacity: 1
+    });
+    
+    // Add animation effect if playing
+    if (isPlaying && index < 10) {
+      // Animate first 10 markers of each day
+      setTimeout(() => {
+        marker.setStyle({ fillOpacity: 0 });
+        marker.addTo(markersLayer);
+        
+        setTimeout(() => {
+          marker.setStyle({ fillOpacity: 0.7 });
+        }, 50);
+      }, index * 30);
+    } else {
+      marker.addTo(markersLayer);
+    }
+    
+    // Popup
+    const date = new Date(props.time);
+    marker.bindPopup(`
+      <div class="popup-mag">M ${mag}</div>
+      <div class="popup-detail"><strong>Location:</strong> ${props.place}</div>
+      <div class="popup-detail"><strong>Depth:</strong> ${depth.toFixed(1)} km</div>
+      <div class="popup-detail"><strong>Time:</strong> ${date.toLocaleString()}</div>
+      ${props.tsunami ? '<div class="popup-detail" style="color: #ff4757;"><strong>⚠ Tsunami Alert</strong></div>' : ''}
+    `);
+  });
+}
+
+// Show heatmap
+function showHeatmap(data) {
+  map.removeLayer(markersLayer);
+  map.removeLayer(clustersLayer);
+  map.addLayer(heatmapLayer);
+  
+  const heatData = data.map(quake => {
+    const coords = quake.geometry.coordinates;
+    const mag = quake.properties.mag;
+    return [coords[1], coords[0], mag / 10];
+  });
+  
+  const heat = L.heatLayer(heatData, {
+    radius: 25,
+    blur: 15,
+    maxZoom: 10,
+    gradient: {
+      0.0: '#4575b4',
+      0.2: '#91bfdb',
+      0.4: '#fee090',
+      0.6: '#fc8d59',
+      0.8: '#d73027',
+      1.0: '#7f0000'
+    }
+  });
+  
+  heatmapLayer.clearLayers();
+  heat.addTo(heatmapLayer);
+}
+
+// Show clusters
+function showClusters(data) {
+  map.removeLayer(markersLayer);
+  map.removeLayer(heatmapLayer);
+  map.addLayer(clustersLayer);
+  
+  data.forEach(quake => {
+    const coords = quake.geometry.coordinates;
+    const props = quake.properties;
+    const depth = coords[2];
+    const mag = props.mag;
+    
+    const marker = L.circleMarker([coords[1], coords[0]], {
+      radius: Math.min(15, Math.max(3, mag * 2)),
+      fillColor: getDepthColor(depth),
+      color: mag >= 5 ? '#00ffff' : '#ffffff',
+      weight: 1,
+      fillOpacity: 0.7
+    });
+    
+    const date = new Date(props.time);
+    marker.bindPopup(`
+      <div class="popup-mag">M ${mag}</div>
+      <div class="popup-detail"><strong>Location:</strong> ${props.place}</div>
+      <div class="popup-detail"><strong>Depth:</strong> ${depth.toFixed(1)} km</div>
+      <div class="popup-detail"><strong>Time:</strong> ${date.toLocaleString()}</div>
+    `);
+    
+    clustersLayer.addLayer(marker);
+  });
+}
+
+// Update statistics
+function updateStatistics() {
+  let dataToAnalyze = earthquakeData;
+  
+  // If a specific day is selected, analyze only that day
+  if (currentDayIndex >= 0 && currentDayIndex < dailyData.length) {
+    dataToAnalyze = dailyData[currentDayIndex].quakes;
+  }
+  
+  const total = dataToAnalyze.length;
+  
+  // Calculate last 24h only if showing all data
+  let last24h = 0;
+  if (currentDayIndex === -1) {
+    last24h = earthquakeData.filter(q => {
+      const age = Date.now() - q.properties.time;
+      return age < 24 * 60 * 60 * 1000;
+    }).length;
+  } else {
+    last24h = total; // Show current day count
+  }
+  
+  const maxMag = total > 0 ? Math.max(...dataToAnalyze.map(q => q.properties.mag)) : 0;
+  const avgDepth = total > 0 ? dataToAnalyze.reduce((sum, q) => sum + q.geometry.coordinates[2], 0) / total : 0;
+  
+  document.getElementById('total-events').textContent = total.toLocaleString();
+  document.getElementById('recent-events').textContent = last24h.toLocaleString();
+  document.getElementById('max-magnitude').textContent = maxMag.toFixed(1);
+  document.getElementById('avg-depth').textContent = avgDepth.toFixed(0) + ' km';
+  
+  // Update stat labels based on mode
+  const label = document.querySelector('.stat-card:nth-child(2) .stat-label');
+  if (label) {
+    label.textContent = currentDayIndex === -1 ? 'LAST 24H' : 'THIS DAY';
+  }
+}
+
+// Create charts
+function createCharts() {
+  // Timeline chart
+  const dates = dailyData.map(d => d.date);
+  const counts = dailyData.map(d => d.quakes.length);
+  
+  if (timelineChart) timelineChart.destroy();
+  
+  const ctx1 = document.getElementById('timeline-chart').getContext('2d');
+  timelineChart = new Chart(ctx1, {
+    type: 'line',
+    data: {
+      labels: dates,
+      datasets: [{
+        label: 'Earthquakes per Day',
+        data: counts,
+        borderColor: '#00e5ff',
+        backgroundColor: 'rgba(0, 229, 255, 0.1)',
+        borderWidth: 2,
+        fill: true,
+        tension: 0.4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#94a3b8', maxTicksLimit: 8 },
+          grid: { color: '#334155' }
+        },
+        y: {
+          ticks: { color: '#94a3b8' },
+          grid: { color: '#334155' }
+        }
+      }
+    }
+  });
+  
+  // Magnitude distribution
+  const magBins = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+  const magCounts = magBins.map((bin, i) => {
+    const next = magBins[i + 1] || 10;
+    return earthquakeData.filter(q => q.properties.mag >= bin && q.properties.mag < next).length;
+  });
+  
+  if (magChart) magChart.destroy();
+  
+  const ctx2 = document.getElementById('magnitude-distribution').getContext('2d');
+  magChart = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels: magBins.map(b => `${b}+`),
+      datasets: [{
+        label: 'Magnitude Distribution',
+        data: magCounts,
+        backgroundColor: [
+          '#4ade80', '#84cc16', '#fbbf24', '#fb923c', 
+          '#f87171', '#ef4444', '#dc2626', '#991b1b'
+        ]
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#94a3b8' },
+          grid: { display: false }
+        },
+        y: {
+          ticks: { color: '#94a3b8' },
+          grid: { color: '#334155' }
+        }
+      }
+    }
+  });
+}
+
+// Display recent significant events
+function displayRecentEvents() {
+  const significant = earthquakeData
+    .filter(q => q.properties.mag >= 4.5)
+    .sort((a, b) => b.properties.time - a.properties.time)
+    .slice(0, 10);
+  
+  const container = document.getElementById('recent-events-list');
+  container.innerHTML = '';
+  
+  significant.forEach(quake => {
+    const mag = quake.properties.mag;
+    const place = quake.properties.place;
+    const time = new Date(quake.properties.time);
+    const timeStr = time.toLocaleDateString() + ' ' + time.toLocaleTimeString();
+    
+    let severity = 'minor';
+    if (mag >= 6) severity = 'major';
+    else if (mag >= 5) severity = 'moderate';
+    
+    const div = document.createElement('div');
+    div.className = `event-item ${severity}`;
+    div.innerHTML = `
+      <div class="event-mag">M ${mag.toFixed(1)}</div>
+      <div class="event-location">${place}</div>
+      <div class="event-time">${timeStr}</div>
+    `;
+    
+    div.onclick = () => {
+      const coords = quake.geometry.coordinates;
+      map.setView([coords[1], coords[0]], 8);
+    };
+    
+    container.appendChild(div);
+  });
+}
+
+// Add time slider control
+function addTimeSlider() {
+  const control = L.control({ position: 'bottomleft' });
+  
+  control.onAdd = function() {
+    const div = L.DomUtil.create('div', 'time-slider-container');
+    div.innerHTML = `
+      <div id="time-display">All Time</div>
+      <div class="slider-controls">
+        <button id="prev-day">◀</button>
+        <input type="range" id="time-range" min="-1" max="0" value="-1">
+        <button id="next-day">▶</button>
+      </div>
+    `;
+    
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  };
+  
+  control.addTo(map);
+}
+
+// Update time display
+function updateTimeDisplay() {
+  const display = document.getElementById('time-display');
+  if (!display) return;
+  
+  if (currentDayIndex === -1) {
+    display.textContent = 'All Time';
+    display.classList.remove('playing');
+  } else if (currentDayIndex >= 0 && currentDayIndex < dailyData.length) {
+    const date = new Date(dailyData[currentDayIndex].date);
+    const dayCount = dailyData[currentDayIndex].quakes.length;
+    display.textContent = `${date.toLocaleDateString('en-US', { 
+      weekday: 'short', 
+      year: 'numeric', 
+      month: 'short', 
+      day: 'numeric' 
+    })} (${dayCount} events)`;
+    
+    // Add playing class if animation is active
+    if (isPlaying) {
+      display.classList.add('playing');
+    } else {
+      display.classList.remove('playing');
+    }
+  }
+}
+
+// Event listeners
+document.getElementById('mag-filter').addEventListener('input', (e) => {
+  minMag = parseFloat(e.target.value);
+  document.getElementById('mag-value').textContent = minMag.toFixed(1);
+  updateVisualization();
+});
+
+document.getElementById('depth-filter').addEventListener('input', (e) => {
+  minDepth = parseInt(e.target.value);
+  document.getElementById('depth-value').textContent = minDepth;
+  updateVisualization();
+});
+
+document.getElementById('markers-btn').addEventListener('click', () => {
+  currentVisualization = 'markers';
+  document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+  document.getElementById('markers-btn').classList.add('active');
+  updateVisualization();
+});
+
+document.getElementById('heatmap-btn').addEventListener('click', () => {
+  currentVisualization = 'heatmap';
+  document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+  document.getElementById('heatmap-btn').classList.add('active');
+  updateVisualization();
+});
+
+document.getElementById('clusters-btn').addEventListener('click', () => {
+  currentVisualization = 'clusters';
+  document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+  document.getElementById('clusters-btn').classList.add('active');
+  updateVisualization();
+});
+
+document.getElementById('major-toggle').addEventListener('change', (e) => {
+  showMajorOnly = e.target.checked;
+  updateVisualization();
+});
+
+document.getElementById('play-btn').addEventListener('click', () => {
+  const btn = document.getElementById('play-btn');
+  const slider = document.getElementById('time-range');
+  
+  if (!slider || dailyData.length === 0) return;
+  
+  if (isPlaying) {
+    // Stop animation
+    clearInterval(animationInterval);
+    animationInterval = null;
+    isPlaying = false;
+    btn.textContent = '▶ Play';
+    
+    // Remove playing class from time display
+    const display = document.getElementById('time-display');
+    if (display) display.classList.remove('playing');
+    
+  } else {
+    // Start animation
+    isPlaying = true;
+    btn.textContent = '⏸ Pause';
+    
+    // Start from first day if at end or showing all
+    if (currentDayIndex === -1 || currentDayIndex >= dailyData.length - 1) {
+      currentDayIndex = 0;
+    }
+    
+    animationInterval = setInterval(() => {
+      currentDayIndex++;
+      
+      if (currentDayIndex >= dailyData.length) {
+        currentDayIndex = 0; // Loop back to start
+      }
+      
+      slider.value = currentDayIndex;
+      updateVisualization();
+      
+    }, 800); // Change day every 800ms
+  }
+});
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  // Stop animation if playing
+  if (isPlaying) {
+    clearInterval(animationInterval);
+    animationInterval = null;
+    isPlaying = false;
+    document.getElementById('play-btn').textContent = '▶ Play';
+  }
+  
+  // Reset all filters
+  currentDayIndex = -1;
+  minMag = 0;
+  minDepth = 0;
+  showMajorOnly = false;
+  
+  document.getElementById('mag-filter').value = 0;
+  document.getElementById('depth-filter').value = 0;
+  document.getElementById('mag-value').textContent = '0.0';
+  document.getElementById('depth-value').textContent = '0';
+  document.getElementById('major-toggle').checked = true;
+  
+  const slider = document.getElementById('time-range');
+  if (slider) slider.value = -1;
+  
+  // Remove playing class
+  const display = document.getElementById('time-display');
+  if (display) display.classList.remove('playing');
+  
+  updateVisualization();
+  updateStatistics();
+});
+
+// Time slider controls - add after DOM loads
+setTimeout(() => {
+  const slider = document.getElementById('time-range');
+  const prevBtn = document.getElementById('prev-day');
+  const nextBtn = document.getElementById('next-day');
+  
+  if (slider) {
+    slider.addEventListener('input', (e) => {
+      currentDayIndex = parseInt(e.target.value);
+      updateVisualization();
+    });
+  }
+  
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      if (currentDayIndex > -1) {
+        currentDayIndex--;
+        if (slider) slider.value = currentDayIndex;
+        updateVisualization();
+      }
+    });
+  }
+  
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      if (currentDayIndex < dailyData.length - 1) {
+        currentDayIndex++;
+        if (slider) slider.value = currentDayIndex;
+        updateVisualization();
+      }
+    });
+  }
+}, 1500);
+
+// Initialize on load
+document.addEventListener('DOMContentLoaded', () => {
+  initMap();
+  loadEarthquakeData();
+});
+</script>
+
+</body>
+</html>
